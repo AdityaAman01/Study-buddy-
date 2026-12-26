@@ -383,6 +383,64 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { ok: true, added });
   }
 
+  /* ---- room restore (server reset ke baad phone se data wapas) ---- */
+  if (p === '/api/restore' && req.method === 'POST') {
+    const b = await readBody(req);
+    const code = clean(b.code, 8).toUpperCase();
+    const snap = b.snapshot || {};
+    if (!/^[A-Z0-9]{4,8}$/.test(code)) return json(res, 400, { error: 'bad code' });
+    const me = b.userId === 'B' ? 'B' : 'A';
+
+    let room = db.rooms[code];
+    const created = !room;
+    if (!room) {
+      room = {
+        code,
+        createdAt: Date.now(),
+        users: {
+          A: { name: clean(snap.users && snap.users.A && snap.users.A.name, 18) || 'Aditya',
+               emoji: clean(snap.users && snap.users.A && snap.users.A.emoji, 4) || '🦁' },
+          B: { name: clean(snap.users && snap.users.B && snap.users.B.name, 18) || 'Satyam',
+               emoji: clean(snap.users && snap.users.B && snap.users.B.emoji, 4) || '🐧' },
+        },
+        tasks: [], feed: [], push: { A: [], B: [] }, seen: { A: 0, B: 0 },
+      };
+      db.rooms[code] = room;
+    }
+
+    const have = new Set(room.tasks.map((t) => t.id));
+    let added = 0;
+    (Array.isArray(snap.tasks) ? snap.tasks : []).forEach((t) => {
+      if (!t || !t.id || have.has(t.id)) return;
+      room.tasks.push({
+        id: clean(t.id, 16),
+        user: t.user === 'B' ? 'B' : 'A',
+        title: clean(t.title, 90),
+        subject: clean(t.subject, 24) || 'General',
+        date: clean(t.date, 10),
+        done: !!t.done,
+        createdAt: Number(t.createdAt) || Date.now(),
+        doneAt: t.doneAt ? Number(t.doneAt) : null,
+      });
+      have.add(t.id);
+      added++;
+    });
+
+    if (Array.isArray(snap.feed)) {
+      const fhave = new Set(room.feed.map((f) => f.id));
+      snap.feed.forEach((f) => { if (f && f.id && !fhave.has(f.id)) room.feed.push(f); });
+      room.feed.sort((a, b2) => b2.at - a.at);
+      room.feed = room.feed.slice(0, 40);
+    }
+
+    if (added > 0 || created) {
+      addFeed(room, me, 'restore', `${room.users[me].name} ka data backup se restore hua ♻️ (${added} mission)`);
+    }
+    save();
+    broadcast(code);
+    return json(res, 200, { ok: true, created, added });
+  }
+
   /* ---- state ---- */
   if (p === '/api/state') {
     const code = (url.searchParams.get('code') || '').toUpperCase();

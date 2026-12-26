@@ -570,6 +570,10 @@
       iPhone pe pehle Safari → Share → <b>Add to Home Screen</b> karna zaroori hai.
     </div>
     <button class="btn ghost" id="backupBtn" style="margin-bottom:9px">💾 Backup download karo</button>
+    <div style="font-size:11px;color:#7d8db3;line-height:1.5;margin:-2px 2px 9px">
+      Tumhara phone khud aakhri data ka copy rakhta hai — server reset ho jaye to app khud
+      restore kar leta hai. 💾 button se file me bhi save kar sakte ho.
+    </div>
     <button class="btn ghost" id="restoreBtn" style="margin-bottom:9px">♻️ Backup se restore karo</button>
     <input type="file" id="restoreFile" accept="application/json,.json" style="display:none" />
 
@@ -693,12 +697,54 @@ function boot(){
   askNotifPermission();
 }
 
+/* ---------- phone apna backup rakhta hai (server reset ho to restore) ---------- */
+const SNAP_KEY = 'pb_snap';
+
+function saveSnapshot(d){
+  try{
+    localStorage.setItem(SNAP_KEY, JSON.stringify({
+      code: state.code,
+      at: Date.now(),
+      users: d.users,
+      tasks: (d.tasks || []).slice(-400),
+      feed: (d.feed || []).slice(0, 40),
+    }));
+  }catch(_){}
+}
+
+function getSnapshot(){
+  try{ return JSON.parse(localStorage.getItem(SNAP_KEY) || 'null'); }catch(_){ return null; }
+}
+
+let restoreTried = false;
+
+async function tryRestore(){
+  if(restoreTried) return false;
+  restoreTried = true;
+  const snap = getSnapshot();
+  if(!snap || snap.code !== state.code || !(snap.tasks || []).length) return false;
+  try{
+    await api('/api/restore', { code: state.code, userId: state.uid, snapshot: snap });
+    toast('♻️ Server reset tha — tumhara data wapas restore ho gaya!', 'me');
+    connectSSE();
+    return true;
+  }catch(_){ return false; }
+}
+
 async function loadState(isFirst){
   try{
     const d = await api(`/api/state?code=${encodeURIComponent(state.code)}&userId=${state.uid}&date=${todayStr()}`);
     applyState(d, isFirst);
+    $('connNote').innerHTML = '<span style="color:#34d399">● Live connected</span>';
   }catch(e){
-    $('connNote').innerHTML = '● Connection issue — retry ho raha hai…';
+    const msg = String(e.message || '');
+    if(msg.toLowerCase().includes('room not found')){
+      $('connNote').innerHTML = '<span style="color:#fbbf24">● Server reset hua — data wapas la rahe hain…</span>';
+      if(await tryRestore()){ return loadState(isFirst); }
+      $('connNote').innerHTML = '<span style="color:#fda4af">● Room server pe nahi mila — ⚙️ se naya room banao</span>';
+      return;
+    }
+    $('connNote').innerHTML = '<span style="color:#fbbf24">● Connection issue — retry ho raha hai…</span>';
   }
 }
 
@@ -715,6 +761,7 @@ function connectSSE(){
     });
     es.onerror = () => {
       $('connNote').innerHTML = '<span style="color:#fbbf24">● Reconnecting…</span>';
+      if(es.readyState === 2) loadState(false);   // stream band → state se dubara check
     };
     es.onopen = () => {
       $('connNote').innerHTML = '<span style="color:#34d399">● Live connected</span>';
@@ -756,6 +803,7 @@ function applyState(d, isFirst){
 
   state.data = d;
   if(isFirst){ firstSync = true; }
+  saveSnapshot(d);
   render();
   if(!state.booted){ state.booted = true; finishBoot(); }
 }
@@ -896,7 +944,7 @@ function render(){
   /* ---- feed ---- */
   const feedList = (d.feed || []).slice(0, 6);
   const feedHTML = feedList.length ? feedList.map(f => {
-    const em = f.type === 'done' ? '✅' : f.type === 'add' ? '📌' : f.type === 'nudge' ? '📣' : f.type === 'join' ? '🎉' : '↩️';
+    const em = f.type === 'done' ? '✅' : f.type === 'add' ? '📌' : f.type === 'nudge' ? '📣' : f.type === 'join' ? '🎉' : f.type === 'restore' ? '♻️' : '↩️';
     return `<div class="fi"><div class="fem">${em}</div><div style="flex:1;min-width:0">${esc(f.text)}</div><div class="ftime">${timeAgo(f.at)}</div></div>`;
   }).join('') : `<div class="empty" style="padding:16px">Abhi koi activity nahi.</div>`;
   $('feed1').innerHTML = feedHTML;
