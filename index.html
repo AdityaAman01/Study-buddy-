@@ -88,6 +88,7 @@
   .tabs button.on{background:var(--card2);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25)}
   .tabs button.on.me{color:#a7f3d0}
   .tabs button.on.fr{color:#fbcfe8}
+  .tabs button.on.hist{color:#fde68a}
 
   /* ---------- cards ---------- */
   .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;position:relative;overflow:hidden}
@@ -223,6 +224,36 @@
   .footnote{text-align:center;font-size:11px;color:#4b5c7e;margin-top:22px;line-height:1.6}
   .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.25);border-top-color:#34d399;border-radius:50%;animation:sp .7s linear infinite}
   @keyframes sp{to{transform:rotate(360deg)}}
+
+
+  /* ---------- completed section ---------- */
+  details.donebox{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  details.donebox summary{
+    list-style:none;cursor:pointer;padding:12px 14px;font-size:12.5px;font-weight:800;color:#9fb0d0;
+    display:flex;align-items:center;gap:8px;
+  }
+  details.donebox summary::-webkit-details-marker{display:none}
+  details.donebox summary .cnt{margin-left:auto;background:rgba(52,211,153,.16);color:#a7f3d0;
+    font-size:11px;padding:2px 9px;border-radius:999px}
+  details.donebox summary .chev{transition:transform .25s}
+  details.donebox[open] summary .chev{transform:rotate(90deg)}
+  details.donebox .list{padding:0 10px 10px}
+
+  /* ---------- history ---------- */
+  .hgroup{margin-bottom:14px}
+  .hhead{display:flex;align-items:center;gap:9px;margin:0 4px 8px;font-size:12px;font-weight:800;color:#9fb0d0}
+  .hhead .hmap{font-size:11px;color:#64748b;margin-left:auto;letter-spacing:.3px}
+  .hrow{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:13px;
+    background:var(--card);border:1px solid var(--line);margin-bottom:7px}
+  .hrow .hdone{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
+    font-size:11px;background:rgba(255,255,255,.07);color:#64748b}
+  .hrow .hdone.on{background:linear-gradient(140deg,#34d399,#059669);color:#04241a}
+  .hrow .hbody{flex:1;min-width:0}
+  .hrow .htitle{font-size:13.5px;font-weight:700;line-height:1.3;word-break:break-word}
+  .hrow.done .htitle{text-decoration:line-through;color:#7f93b8}
+  .hrow .hmeta{font-size:10.5px;color:#64748b;margin-top:3px;display:flex;gap:7px;align-items:center}
+  .histat{display:flex;gap:8px;margin-bottom:16px}
+  .histat .mini{flex:1}
 
   /* ================= SPLASH ================= */
   #splash{
@@ -408,8 +439,9 @@
     </div>
 
     <div class="tabs">
-      <button class="on me" data-tab="me">🦁 Meri Padhai</button>
+      <button class="on me" data-tab="me">🦁 Meri</button>
       <button class="fr" data-tab="fr">🐧 Dost</button>
+      <button class="hist" data-tab="hist">📅 History</button>
     </div>
 
     <!-- ===== MY TAB ===== -->
@@ -439,7 +471,7 @@
         </div>
       </div>
 
-      <div class="sectitle">Aaj ka mission <div class="line"></div></div>
+      <div class="sectitle">Naya mission add karo <div class="line"></div></div>
       <div class="addbox">
         <input type="text" id="taskInput" placeholder="Kya padhoge? e.g. Life Process chapter (NCERT)" maxlength="90" />
         <div class="subjrow" id="subjRow"></div>
@@ -448,6 +480,10 @@
 
       <div class="sectitle">Meri list <div class="line"></div><span id="myCount" style="letter-spacing:0">0</span></div>
       <div class="list" id="myList"></div>
+      <details class="donebox" id="myDoneBox" hidden>
+        <summary><span class="chev">▸</span> ✅ Complete ho gaye <span class="cnt" id="myDoneCount">0</span></summary>
+        <div class="list" id="myDoneList"></div>
+      </details>
 
       <div class="sectitle">Activity <div class="line"></div></div>
       <div class="card" style="padding:6px 14px"><div class="feed" id="feed1"></div></div>
@@ -483,9 +519,24 @@
 
       <div class="sectitle">Dost ki list <div class="line"></div><span id="frCount" style="letter-spacing:0">0</span></div>
       <div class="list" id="frList"></div>
+      <details class="donebox" id="frDoneBox" hidden>
+        <summary><span class="chev">▸</span> ✅ Uske complete kiye <span class="cnt" id="frDoneCount">0</span></summary>
+        <div class="list" id="frDoneList"></div>
+      </details>
 
       <div class="sectitle">Activity <div class="line"></div></div>
       <div class="card" style="padding:6px 14px"><div class="feed" id="feed2"></div></div>
+    </div>
+
+    <!-- ===== HISTORY TAB ===== -->
+    <div id="viewHist" class="hidden">
+      <div class="histat">
+        <div class="mini"><b id="histDone">0</b><span>TOTAL COMPLETE</span></div>
+        <div class="mini"><b id="histDays">0</b><span>DIN PADHAI</span></div>
+        <div class="mini"><b id="histBest">0</b><span>BEST DAY</span></div>
+      </div>
+      <div class="sectitle">Padhai ka record <div class="line"></div></div>
+      <div id="histWrap"></div>
     </div>
 
     <p class="footnote" id="connNote">● Live connected</p>
@@ -711,75 +762,138 @@ function applyState(d, isFirst){
 
 function pct(a, b){ return b ? Math.round(a / b * 100) : 0; }
 
+/* ---------- date helpers (phone ke local time me) ---------- */
+function dsOf(dt){ return new Date(dt.getTime() - dt.getTimezoneOffset()*60000).toISOString().slice(0,10); }
+function dateOfTs(ts){ return ts ? dsOf(new Date(ts)) : ''; }
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function prettyDate(dstr){
+  const today = todayStr();
+  if(dstr === today) return 'Aaj';
+  const y = new Date(today + 'T00:00:00'); y.setDate(y.getDate()-1);
+  if(dstr === dsOf(y)) return 'Kal';
+  const p = dstr.split('-');
+  return `${+p[2]} ${MONTHS[+p[1]-1]}`;
+}
+
+/* ---------- stats (client side, saare missions pe) ---------- */
+function computeStats(tasks, user, today){
+  const mine = (tasks || []).filter(t => t.user === user);
+  const pending = mine.filter(t => !t.done);
+  const done = mine.filter(t => t.done);
+  const doneToday = done.filter(t => dateOfTs(t.doneAt) === today).length;
+  const doneDates = new Set(done.map(t => dateOfTs(t.doneAt || t.createdAt)));
+  let streak = 0;
+  const cur = new Date(today + 'T00:00:00');
+  if(!doneDates.has(today)) cur.setDate(cur.getDate() - 1);
+  let guard = 0;
+  while(doneDates.has(dsOf(cur)) && guard++ < 400){ streak++; cur.setDate(cur.getDate() - 1); }
+  const load = doneToday + pending.length;
+  return {
+    pending: pending.length,
+    doneToday,
+    doneAll: done.length,
+    totalAll: mine.length,
+    streak,
+    percent: load ? Math.round(doneToday / load * 100) : (done.length ? 100 : 0),
+  };
+}
+
 function render(){
   const d = state.data; if(!d) return;
   const other = state.uid === 'A' ? 'B' : 'A';
   const me = d.users[state.uid], them = d.users[other];
-  const sMe = d.stats.me, sThem = d.stats.them;
+  const today = todayStr();
+  const sMe = computeStats(d.tasks, state.uid, today);
+  const sThem = computeStats(d.tasks, other, today);
+
   const mine = (d.tasks || []).filter(t => t.user === state.uid);
   const theirs = (d.tasks || []).filter(t => t.user === other);
+  const myPending = mine.filter(t => !t.done).sort((a,b) => a.createdAt - b.createdAt);
+  const myDone = mine.filter(t => t.done).sort((a,b) => (b.doneAt||0) - (a.doneAt||0));
+  const theirPending = theirs.filter(t => !t.done).sort((a,b) => a.createdAt - b.createdAt);
+  const theirDone = theirs.filter(t => t.done).sort((a,b) => (b.doneAt||0) - (a.doneAt||0));
 
-  /* ---- duel bar ---- */
+  /* ---- duel bar: aaj ka score ---- */
+  const maxDone = Math.max(1, sMe.doneToday, sThem.doneToday);
   $('duelNameMe').textContent = me.name;
   $('duelEmojiMe').textContent = me.emoji;
   $('duelNameFr').textContent = them.name;
   $('duelEmojiFr').textContent = them.emoji;
-  $('duelPctMe').textContent = sMe.percent + '%';
-  $('duelPctFr').textContent = sThem.percent + '%';
-  $('duelBarMe').style.width = sMe.percent + '%';
-  $('duelBarFr').style.width = sThem.percent + '%';
+  $('duelPctMe').textContent = sMe.doneToday + ' ✓';
+  $('duelPctFr').textContent = sThem.doneToday + ' ✓';
+  $('duelBarMe').style.width = Math.round(sMe.doneToday / maxDone * 100) + '%';
+  $('duelBarFr').style.width = Math.round(sThem.doneToday / maxDone * 100) + '%';
 
   /* ---- my card ---- */
   $('myEmoji').textContent = me.emoji;
   $('myName').textContent = me.name;
   $('myRingTxt').textContent = sMe.percent + '%';
   $('myRing').style.strokeDashoffset = String(138.2 * (1 - sMe.percent/100));
-  $('myDoneToday').textContent = sMe.todayDone;
+  $('myDoneToday').textContent = sMe.doneToday;
   $('myStreak').textContent = sMe.streak;
   $('myTotal').textContent = sMe.doneAll;
-  $('mySub').textContent = sMe.todayTotal === 0
-    ? 'Aaj ka mission baaki hai'
-    : (sMe.todayDone === sMe.todayTotal ? 'Sab clear! 🏆' : `${sMe.todayDone}/${sMe.todayTotal} complete`);
+  $('mySub').textContent = sMe.totalAll === 0
+    ? 'List khaali hai — pehla mission add karo'
+    : (sMe.pending === 0 ? `Sab clear! 🏆 (${sMe.doneAll} complete)` : `${sMe.pending} pending · ${sMe.doneAll} complete`);
 
-  const myStudying = (mine.find(t => !t.done)) || null;
+  const myStudying = myPending[0] || null;
   $('myLive').innerHTML = myStudying
     ? `<span class="dot"></span><span>Abhi padh rahe ho: <b>${esc(myStudying.title)}</b> <span style="color:#94a3c8">(${esc(myStudying.subject)})</span></span>`
-    : `<span class="dot idle"></span><span>Abhi koi mission pending nahi — naya add karo 👇</span>`;
+    : `<span class="dot idle"></span><span>${sMe.totalAll ? 'Sab clear! Naya mission add karo 👇' : 'Pehla mission add karo 👇'}</span>`;
 
-  $('myCount').textContent = mine.length;
-  $('myList').innerHTML = mine.length ? mine.map(t => taskHTML(t, 'me', true)).join('') :
-    `<div class="empty"><span class="em">🎯</span>Aaj ke liye kuch set nahi kiya.<br/>Upar likho aur "Mission add karo" dabao.</div>`;
+  /* meri list — pending (permanent) */
+  $('myCount').textContent = myPending.length;
+  $('myList').innerHTML = myPending.length
+    ? myPending.map(t => taskHTML(t, 'me', true)).join('')
+    : `<div class="empty"><span class="em">${mine.length ? '🏆' : '🎯'}</span>${
+        mine.length ? 'Koi pending mission nahi — sab clear!' : 'List khaali hai.<br/>Upar likho aur "Mission add karo" dabao.'}</div>`;
+
+  /* complete ho gaye — alag section, delete karne tak rahenge */
+  const myDoneBox = $('myDoneBox');
+  $('myDoneCount').textContent = myDone.length;
+  if(myDone.length){ myDoneBox.hidden = false; $('myDoneList').innerHTML = myDone.map(t => taskHTML(t, 'me', true, true)).join(''); }
+  else { myDoneBox.hidden = true; $('myDoneList').innerHTML = ''; }
 
   /* ---- friend card ---- */
   $('frEmoji').textContent = them.emoji;
   $('frName').textContent = them.name;
   $('frRingTxt').textContent = sThem.percent + '%';
   $('frRing').style.strokeDashoffset = String(138.2 * (1 - sThem.percent/100));
-  $('frDoneToday').textContent = sThem.todayDone;
+  $('frDoneToday').textContent = sThem.doneToday;
   $('frStreak').textContent = sThem.streak;
   $('frTotal').textContent = sThem.doneAll;
   const seenThem = (d.seen && d.seen[other]) || 0;
   const onlineStr = !seenThem ? ' · kabhi nahi aaya'
     : (Date.now() - seenThem < 90000 ? ' · abhi online 🟢' : ` · online ${timeAgo(seenThem)} pehle`);
-  $('frSub').textContent = (sThem.todayTotal === 0
-    ? 'Aaj kuch set nahi kiya abhi'
-    : `${sThem.todayDone}/${sThem.todayTotal} complete`) + onlineStr;
+  $('frSub').textContent = (sThem.totalAll === 0
+    ? 'Abhi tak kuch add nahi kiya'
+    : (sThem.pending === 0 ? `Sab clear ✅ · ${sThem.doneAll} complete` : `${sThem.pending} pending · ${sThem.doneAll} complete`)) + onlineStr;
 
-  const theirStudying = theirs.find(t => !t.done) || null;
+  const theirStudying = theirPending[0] || null;
   $('frLive').innerHTML = theirStudying
     ? `<span class="dot fr"></span><span>Abhi padh raha hai: <b>${esc(theirStudying.title)}</b> <span style="color:#94a3c8">(${esc(theirStudying.subject)})</span></span>`
-    : `<span class="dot idle fr"></span><span>${sThem.todayTotal && sThem.todayDone === sThem.todayTotal ? 'Aaj ka sab complete! 🏆' : 'Abhi kuch nahi padh raha…'}</span>`;
+    : `<span class="dot idle fr"></span><span>${sThem.totalAll && sThem.pending === 0 ? 'Uska sab clear hai 🏆' : 'Abhi kuch nahi padh raha…'}</span>`;
 
-  $('frCount').textContent = theirs.length;
-  $('frList').innerHTML = theirs.length ? theirs.map(t => taskHTML(t, 'fr', false)).join('') :
-    `<div class="empty"><span class="em">😴</span>${esc(them.name)} ne aaj kuch add nahi kiya.<br/>Ek jhatka do! 👇</div>`;
+  $('frCount').textContent = theirPending.length;
+  $('frList').innerHTML = theirPending.length
+    ? theirPending.map(t => taskHTML(t, 'fr', false)).join('')
+    : `<div class="empty"><span class="em">😴</span>${esc(them.name)} ke paas pending kuch nahi.<br/>Ek jhatka do! 👇</div>`;
 
-  /* ---- header + feed ---- */
-  const totalLeft = sMe.todayTotal - sMe.todayDone + (sThem.todayTotal - sThem.todayDone);
-  $('hSub').textContent = totalLeft <= 0 && (sMe.todayTotal + sThem.todayTotal) > 0
-    ? 'Aaj sab clear — kal phir milte hain 🏆'
-    : `${totalLeft} mission baaki aaj ke 📌`;
+  const frDoneBox = $('frDoneBox');
+  $('frDoneCount').textContent = theirDone.length;
+  if(theirDone.length){ frDoneBox.hidden = false; $('frDoneList').innerHTML = theirDone.map(t => taskHTML(t, 'fr', false, true)).join(''); }
+  else { frDoneBox.hidden = true; $('frDoneList').innerHTML = ''; }
 
+  /* ---- header ---- */
+  const totalLeft = sMe.pending + sThem.pending;
+  $('hSub').textContent = totalLeft === 0 && (sMe.totalAll + sThem.totalAll) > 0
+    ? 'Sab clear — kal phir milte hain 🏆'
+    : `${totalLeft} mission baaki 📌`;
+
+  /* ---- history ---- */
+  renderHistory(d);
+
+  /* ---- feed ---- */
   const feedList = (d.feed || []).slice(0, 6);
   const feedHTML = feedList.length ? feedList.map(f => {
     const em = f.type === 'done' ? '✅' : f.type === 'add' ? '📌' : f.type === 'nudge' ? '📣' : f.type === 'join' ? '🎉' : '↩️';
@@ -793,12 +907,61 @@ function render(){
   if(firstListRender) setTimeout(() => { firstListRender = false; }, 700);
 }
 
-function taskHTML(t, who, mine){
+/* ---------- history: din ke hisaab se record ---------- */
+function renderHistory(d){
+  const all = (d.tasks || []).slice();
+  const byDay = {};
+  all.forEach(t => {
+    const k = dateOfTs(t.createdAt) || d.date;
+    (byDay[k] = byDay[k] || []).push(t);
+  });
+  const days = Object.keys(byDay).sort().reverse();
+
+  const doneAll = all.filter(t => t.done).length;
+  const maxPerDay = days.reduce((m, k) => Math.max(m, byDay[k].filter(t => t.done).length), 0);
+  $('histDone').textContent = doneAll;
+  $('histDays').textContent = days.filter(k => byDay[k].some(t => t.done)).length;
+  $('histBest').textContent = maxPerDay;
+
+  if(!days.length){
+    $('histWrap').innerHTML = `<div class="empty"><span class="em">📅</span>Abhi koi record nahi.<br/>Mission add karke tick karo — sab yahan save rahega.</div>`;
+    return;
+  }
+
+  $('histWrap').innerHTML = days.slice(0, 20).map(day => {
+    const items = byDay[day].slice().sort((a,b) => (a.createdAt - b.createdAt));
+    const doneCount = items.filter(t => t.done).length;
+    const rows = items.map(t => {
+      const who = t.user === state.uid ? 'me' : 'fr';
+      const whoName = t.user === state.uid ? 'tum' : d.users[t.user].name;
+      const when = t.done && t.doneAt
+        ? `✓ ${new Date(t.doneAt).toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit'})}`
+        : 'pending';
+      return `<div class="hrow ${t.done ? 'done' : ''}">
+        <div class="hdone ${t.done ? 'on' : ''}">${t.done ? '✓' : ''}</div>
+        <div class="hbody">
+          <div class="htitle">${esc(t.title)}</div>
+          <div class="hmeta"><span class="tag ${who}">${esc(t.subject)}</span><span>${esc(whoName)}</span><span>${when}</span></div>
+        </div>
+      </div>`;
+    }).join('');
+    return `<div class="hgroup">
+      <div class="hhead"><span>📅 ${prettyDate(day)}</span>
+        <span class="hmap">${doneCount}/${items.length} complete</span></div>
+      ${rows}
+    </div>`;
+  }).join('');
+}
+
+function taskHTML(t, who, mine, isDoneSection){
+  const when = isDoneSection && t.doneAt
+    ? ` · ${new Date(t.doneAt).toLocaleDateString('en-IN', {day:'numeric', month:'short'})}`
+    : '';
   return `<div class="task ${t.done ? 'done':''}" data-id="${t.id}">
     <button class="tick ${t.done ? 'on':''} ${mine ? '' : 'rod'}" ${mine ? `data-tick="${t.id}"` : 'disabled'}>${t.done ? '✓' : ''}</button>
     <div class="tbody">
       <div class="ttitle">${esc(t.title)}</div>
-      <div class="tmeta"><span class="tag ${who}">${esc(t.subject)}</span><span>${t.done ? 'complete ✅' : 'pending'}</span></div>
+      <div class="tmeta"><span class="tag ${who}">${esc(t.subject)}</span><span>${t.done ? 'complete ✅' + when : 'pending'}</span></div>
     </div>
     ${mine ? `<button class="del" data-del="${t.id}" title="Delete">✕</button>` : ''}
   </div>`;
@@ -861,8 +1024,8 @@ async function toggleTask(id, rect){
     await loadState(false);
     if(goingDone){
       toast('✅ Shabaash! Dost ko notification chala gaya 🎉', 'me');
-      const p = state.data?.stats?.me;
-      if(p && p.todayTotal > 0 && p.percent === 100) setTimeout(celebrate, 350);
+      const st = computeStats(state.data.tasks, state.uid, todayStr());
+      if(st.pending === 0 && st.doneToday > 0) setTimeout(celebrate, 350);
     }
   }catch(e){ toast('⚠️ ' + e.message); await loadState(false); }
 }
@@ -901,16 +1064,15 @@ $('codeChip').addEventListener('click', async () => {
 });
 
 /* tabs */
+const VIEWS = { me:'viewMe', fr:'viewFr', hist:'viewHist' };
 document.querySelectorAll('.tabs button').forEach(b => {
   b.onclick = () => {
     state.tab = b.dataset.tab;
     document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
-    const showEl = state.tab === 'me' ? $('viewMe') : $('viewFr');
-    const hideEl = state.tab === 'me' ? $('viewFr') : $('viewMe');
-    hideEl.classList.add('hidden');
-    showEl.classList.remove('hidden');
+    Object.keys(VIEWS).forEach(k => $(VIEWS[k]).classList.toggle('hidden', k !== state.tab));
+    const showEl = $(VIEWS[state.tab]);
     showEl.classList.remove('view-anim');
-    void showEl.offsetWidth;   // reflow → animation restart
+    void showEl.offsetWidth;
     showEl.classList.add('view-anim');
     if(navigator.vibrate) navigator.vibrate(8);
   };
@@ -1239,9 +1401,11 @@ function celebrate(){
   const d = state.data;
   const other = state.uid === 'A' ? 'B' : 'A';
   if(d){
-    const me = d.stats.me.percent, them = d.stats.them.percent;
+    const otherU = state.uid === 'A' ? 'B' : 'A';
+    const me = computeStats(d.tasks, state.uid, todayStr()).doneToday;
+    const them = computeStats(d.tasks, otherU, todayStr()).doneToday;
     $('celeSub').textContent = me > them
-      ? `Aaj ke saare missions complete — ${d.users[other].name} se aage ho 😎`
+      ? `Aaj ke saare missions clear — ${d.users[otherU].name} se aage ho 😎`
       : 'Aaj ke saare missions complete — shabaash! 🎉';
   }
   c.classList.add('show');

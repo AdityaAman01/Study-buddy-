@@ -162,7 +162,7 @@ function publicState(room, forUser, date) {
     now: Date.now(),
     date,
     users: room.users,
-    tasks: room.tasks.filter((t) => t.date === date),
+    tasks: room.tasks.slice(-600),   // saare missions (date ke hisaab se hide nahi hote)
     feed: room.feed.slice(0, 20),
     stats: {
       me: statsFor(room, forUser, date),
