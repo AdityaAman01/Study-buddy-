@@ -111,11 +111,12 @@ function newRoom(nameA, nameB) {
     code,
     createdAt: Date.now(),
     users: {
-      A: { name: clean(nameA, 18) || 'Aditya', emoji: '🦁' },
-      B: { name: clean(nameB, 18) || 'Satyam', emoji: '🐧' },
+      A: { name: clean(nameA, 18) || 'Aditya', emoji: '🦁', bio: '' },
+      B: { name: clean(nameB, 18) || 'Satyam', emoji: '🐧', bio: '' },
     },
     tasks: [],
     feed: [],
+    messages: [],
     push: { A: [], B: [] },
     seen: { A: Date.now(), B: 0 },
   };
@@ -151,7 +152,20 @@ function statsFor(room, user, date) {
   };
 }
 
+function migrate(room) {
+  if (!room.messages) room.messages = [];
+  if (!room.push) room.push = { A: [], B: [] };
+  if (!room.seen) room.seen = { A: 0, B: 0 };
+  ['A', 'B'].forEach((u) => {
+    if (!room.users[u]) room.users[u] = { name: u === 'A' ? 'Aditya' : 'Satyam', emoji: u === 'A' ? '🦁' : '🐧', bio: '' };
+    if (typeof room.users[u].bio !== 'string') room.users[u].bio = '';
+  });
+  (room.tasks || []).forEach((t) => { if (typeof t.revising !== 'boolean') t.revising = false; });
+  return room;
+}
+
 function publicState(room, forUser, date) {
+  migrate(room);
   const other = forUser === 'A' ? 'B' : 'A';
   if (!room.seen) room.seen = { A: 0, B: 0 };
   room.seen[forUser] = Date.now();
@@ -164,6 +178,7 @@ function publicState(room, forUser, date) {
     users: room.users,
     tasks: room.tasks.slice(-600),   // saare missions (date ke hisaab se hide nahi hote)
     feed: room.feed.slice(0, 20),
+    messages: (room.messages || []).slice(-80),
     stats: {
       me: statsFor(room, forUser, date),
       them: statsFor(room, other, date),
@@ -300,6 +315,7 @@ const server = http.createServer(async (req, res) => {
     const room = db.rooms[code];
     if (!room) return json(res, 404, { error: 'Code galat hai. Dobara check karo.' });
     const name = clean(b.name, 18);
+    migrate(room);
     if (name) room.users.B.name = name;
     if (b.friendName) room.users.A.name = clean(b.friendName, 18);
     addFeed(room, 'B', 'join', `${room.users.B.name} room me aa gaya 🎉`);
@@ -459,6 +475,7 @@ const server = http.createServer(async (req, res) => {
     const me = b.userId === 'B' ? 'B' : 'A';
     if (b.name) room.users[me].name = clean(b.name, 18);
     if (b.emoji) room.users[me].emoji = clean(b.emoji, 4);
+    if (typeof b.bio === 'string') room.users[me].bio = clean(b.bio, 80);
     save();
     broadcast(room.code);
     return json(res, 200, { ok: true });
@@ -533,6 +550,52 @@ const server = http.createServer(async (req, res) => {
     save();
     broadcast(room.code);
     return json(res, 200, { ok: true });
+  }
+
+  /* ---- chat ---- */
+  if (p === '/api/chat' && req.method === 'POST') {
+    const b = await readBody(req);
+    const room = db.rooms[clean(b.code, 6).toUpperCase()];
+    if (!room) return json(res, 404, { error: 'room not found' });
+    migrate(room);
+    const me = b.userId === 'B' ? 'B' : 'A';
+    const text = clean(b.text, 300);
+    if (!text) return json(res, 400, { error: 'kuch likho' });
+    const msg = { id: uid(10), user: me, text, at: Date.now() };
+    room.messages.push(msg);
+    room.messages = room.messages.slice(-200);
+    const other = me === 'A' ? 'B' : 'A';
+    sendPush(room.code, other, `💬 ${room.users[me].name}`, text.length > 90 ? text.slice(0, 90) + '…' : text);
+    save();
+    broadcast(room.code);
+    return json(res, 200, { ok: true, message: msg });
+  }
+
+  /* ---- revision mode (chapter complete ke baad revision) ---- */
+  if (p === '/api/task/revise' && req.method === 'POST') {
+    const b = await readBody(req);
+    const room = db.rooms[clean(b.code, 6).toUpperCase()];
+    if (!room) return json(res, 404, { error: 'room not found' });
+    const me = b.userId === 'B' ? 'B' : 'A';
+    const task = room.tasks.find((t) => t.id === clean(b.taskId, 16));
+    if (!task) return json(res, 404, { error: 'task not found' });
+    if (task.user !== me) return json(res, 403, { error: 'Dost ka mission tum nahi badal sakte 😄' });
+    task.revising = !!b.revising;
+    task.revisedAt = task.revising ? Date.now() : null;
+    // ek time pe ek hi revision
+    if (task.revising) {
+      room.tasks.forEach((t) => { if (t !== task && t.user === me && t.revising) { t.revising = false; t.revisedAt = null; } });
+    }
+    const other = me === 'A' ? 'B' : 'A';
+    if (task.revising) {
+      addFeed(room, me, 'revise', `${room.users[me].name} revision kar raha hai: ${task.title} 🔁`);
+      sendPush(room.code, other, `🔁 ${room.users[me].name} revision kar raha hai`, `${task.title} (${task.subject})`);
+    } else {
+      addFeed(room, me, 'todo', `${room.users[me].name} ne revision rok diya: ${task.title}`);
+    }
+    save();
+    broadcast(room.code);
+    return json(res, 200, { ok: true, task });
   }
 
   /* ---- nudge (poke your friend) ---- */

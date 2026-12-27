@@ -89,6 +89,9 @@
   .tabs button.on.me{color:#a7f3d0}
   .tabs button.on.fr{color:#fbcfe8}
   .tabs button.on.hist{color:#fde68a}
+  .tabs button.on.chat{color:#a7f3d0}
+  .tabs{gap:4px;padding:4px}
+  .tabs button{padding:10px 3px;font-size:11.5px;white-space:nowrap;letter-spacing:-.2px}
 
   /* ---------- cards ---------- */
   .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;position:relative;overflow:hidden}
@@ -225,6 +228,42 @@
   .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.25);border-top-color:#34d399;border-radius:50%;animation:sp .7s linear infinite}
   @keyframes sp{to{transform:rotate(360deg)}}
 
+
+
+  /* ---------- bio ---------- */
+  .cbio{font-size:11.5px;color:#a9b7d6;margin-top:3px;line-height:1.35;font-style:italic;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+  /* ---------- revise button ---------- */
+  .rev{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:14px;flex:0 0 auto;
+    color:#7d8db3;background:rgba(255,255,255,.05);border:1px solid transparent;transition:.18s}
+  .rev.on{background:rgba(251,191,36,.18);border-color:rgba(251,191,36,.55);color:#fde68a;
+    box-shadow:0 0 12px rgba(251,191,36,.28)}
+  .rev:active{transform:scale(.9)}
+  .task.revising{border-color:rgba(251,191,36,.45);background:linear-gradient(160deg,rgba(251,191,36,.10),rgba(255,255,255,.03))}
+
+  /* ---------- chat ---------- */
+  #viewChat{display:flex;flex-direction:column}
+  .chatwrap{background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:12px;height:min(56vh,430px);overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+  .msg{max-width:82%;padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.4;
+    word-break:break-word;animation:msgIn .26s cubic-bezier(.2,.9,.2,1) both}
+  @keyframes msgIn{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:none}}
+  .msg.me{align-self:flex-end;background:linear-gradient(140deg,#34d399,#059669);color:#04241a;border-bottom-right-radius:5px}
+  .msg.fr{align-self:flex-start;background:rgba(255,255,255,.09);border:1px solid var(--line);border-bottom-left-radius:5px}
+  .msg .mt{font-size:9.5px;opacity:.7;margin-top:3px;text-align:right}
+  .chatempty{color:var(--muted);font-size:12.5px;text-align:center;padding:26px 10px;line-height:1.7}
+  .chatbar{display:flex;gap:8px;margin-top:10px}
+  .chatbar input{flex:1;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:13px;
+    padding:13px 14px;font-size:14px;color:var(--txt);outline:none}
+  .chatbar input:focus{border-color:rgba(52,211,153,.6);box-shadow:0 0 0 3px rgba(52,211,153,.14)}
+  .sendbtn{width:48px;border-radius:13px;display:grid;place-items:center;font-size:17px;
+    background:linear-gradient(140deg,#34d399,#059669);color:#04241a;box-shadow:0 6px 18px rgba(16,185,129,.3)}
+  .sendbtn:active{transform:scale(.94)}
+  .badge{position:absolute;top:4px;right:8px;min-width:16px;height:16px;border-radius:999px;
+    background:#f472b6;color:#2a0616;font-size:10px;font-weight:900;display:grid;place-items:center;padding:0 4px}
+  .tabs button{position:relative}
+  .badge[hidden]{display:none !important}
 
   /* ---------- completed section ---------- */
   details.donebox{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -442,6 +481,7 @@
       <button class="on me" data-tab="me">🦁 Meri</button>
       <button class="fr" data-tab="fr">🐧 Dost</button>
       <button class="hist" data-tab="hist">📅 History</button>
+      <button class="chat" data-tab="chat">💬 Chat <span class="badge" id="chatBadge" hidden>0</span></button>
     </div>
 
     <!-- ===== MY TAB ===== -->
@@ -451,6 +491,7 @@
           <div class="bigav me" id="myEmoji">🦁</div>
           <div style="min-width:0">
             <div class="cname" id="myName">Main</div>
+            <div class="cbio" id="myBio" hidden></div>
             <div class="csub" id="mySub">Aaj ka mission baaki hai</div>
           </div>
           <div class="ringwrap">
@@ -496,6 +537,7 @@
           <div class="bigav fr" id="frEmoji">🐧</div>
           <div style="min-width:0">
             <div class="cname" id="frName">Dost</div>
+            <div class="cbio" id="frBio" hidden></div>
             <div class="csub" id="frSub">Status aa raha hai…</div>
           </div>
           <div class="ringwrap">
@@ -539,6 +581,18 @@
       <div id="histWrap"></div>
     </div>
 
+    <!-- ===== CHAT TAB ===== -->
+    <div id="viewChat" class="hidden">
+      <div class="sectitle">Dost se baat karo <div class="line"></div></div>
+      <div class="chatwrap" id="chatWrap">
+        <div class="chatempty" id="chatEmpty">💬<br/>Abhi koi message nahi.<br/>"Aaj kya padh raha hai?" likh ke bhejo 👇</div>
+      </div>
+      <div class="chatbar">
+        <input id="chatInput" type="text" maxlength="300" placeholder="Message likho…" autocomplete="off" />
+        <button class="sendbtn" id="chatSend">➤</button>
+      </div>
+    </div>
+
     <p class="footnote" id="connNote">● Live connected</p>
   </div>
 </div>
@@ -554,6 +608,8 @@
     <div class="lbl">Mera emoji</div>
     <div class="emorow" id="emoRowMe"></div>
 
+    <div class="lbl">Mera bio (dost ko dikhega)</div>
+    <input class="field" id="setBio" maxlength="80" placeholder="e.g. Aaj Physics ka target hai 🔥" />
     <div class="lbl">Dost ka naam</div>
     <input class="field" id="setFrName" maxlength="18" />
 
@@ -798,6 +854,16 @@ function applyState(d, isFirst){
       else notify('👀 Update', f.text);
     });
   }
+  // chat message aaye to notification
+  if(!isFirst && state.data){
+    const seenChat = chatSeen();
+    const newMsgs = (d.messages || []).filter(m => m.user !== state.uid && m.at > seenChat);
+    if(newMsgs.length && state.tab !== 'chat'){
+      const last = newMsgs[newMsgs.length - 1];
+      notify(`💬 ${d.users[last.user].name}`, last.text.length > 80 ? last.text.slice(0, 80) + '…' : last.text);
+    }
+  }
+
   const newest = Math.max(0, ...(d.feed || []).map(f => f.at));
   LS.seen = Math.max(LS.seen, newest, isFirst ? d.now : 0);
 
@@ -875,6 +941,8 @@ function render(){
   /* ---- my card ---- */
   $('myEmoji').textContent = me.emoji;
   $('myName').textContent = me.name;
+  const myBio = $('myBio');
+  if(me.bio){ myBio.hidden = false; myBio.textContent = '“' + me.bio + '”'; } else { myBio.hidden = true; myBio.textContent = ''; }
   $('myRingTxt').textContent = sMe.percent + '%';
   $('myRing').style.strokeDashoffset = String(138.2 * (1 - sMe.percent/100));
   $('myDoneToday').textContent = sMe.doneToday;
@@ -882,10 +950,14 @@ function render(){
   $('myTotal').textContent = sMe.doneAll;
   $('mySub').textContent = sMe.totalAll === 0
     ? 'List khaali hai — pehla mission add karo'
-    : (sMe.pending === 0 ? `Sab clear! 🏆 (${sMe.doneAll} complete)` : `${sMe.pending} pending · ${sMe.doneAll} complete`);
+    : (sMe.pending === 0 ? `Sab clear! 🏆 (${sMe.doneAll} complete)` : `${sMe.pending} pending · ${sMe.doneAll} complete`)
+      + (mine.filter(t => t.revising).length ? ' · 🔁 revision' : '');
 
-  const myStudying = myPending[0] || null;
-  $('myLive').innerHTML = myStudying
+  const myRevising = mine.find(t => t.revising) || null;
+  const myStudying = myRevising || myPending[0] || null;
+  $('myLive').innerHTML = myRevising
+    ? `<span class="dot" style="background:#fbbf24;box-shadow:0 0 0 0 rgba(251,191,36,.7)"></span><span>Abhi <b>revision</b> kar rahe ho: <b>${esc(myRevising.title)}</b> <span style="color:#94a3c8">(${esc(myRevising.subject)})</span></span>`
+    : myStudying
     ? `<span class="dot"></span><span>Abhi padh rahe ho: <b>${esc(myStudying.title)}</b> <span style="color:#94a3c8">(${esc(myStudying.subject)})</span></span>`
     : `<span class="dot idle"></span><span>${sMe.totalAll ? 'Sab clear! Naya mission add karo 👇' : 'Pehla mission add karo 👇'}</span>`;
 
@@ -905,6 +977,8 @@ function render(){
   /* ---- friend card ---- */
   $('frEmoji').textContent = them.emoji;
   $('frName').textContent = them.name;
+  const frBio = $('frBio');
+  if(them.bio){ frBio.hidden = false; frBio.textContent = '“' + them.bio + '”'; } else { frBio.hidden = true; frBio.textContent = ''; }
   $('frRingTxt').textContent = sThem.percent + '%';
   $('frRing').style.strokeDashoffset = String(138.2 * (1 - sThem.percent/100));
   $('frDoneToday').textContent = sThem.doneToday;
@@ -917,8 +991,11 @@ function render(){
     ? 'Abhi tak kuch add nahi kiya'
     : (sThem.pending === 0 ? `Sab clear ✅ · ${sThem.doneAll} complete` : `${sThem.pending} pending · ${sThem.doneAll} complete`)) + onlineStr;
 
-  const theirStudying = theirPending[0] || null;
-  $('frLive').innerHTML = theirStudying
+  const theirRevising = theirs.find(t => t.revising) || null;
+  const theirStudying = theirRevising || theirPending[0] || null;
+  $('frLive').innerHTML = theirRevising
+    ? `<span class="dot fr" style="background:#fbbf24;box-shadow:0 0 0 0 rgba(251,191,36,.7)"></span><span>Abhi <b>revision</b> kar raha hai: <b>${esc(theirRevising.title)}</b> <span style="color:#94a3c8">(${esc(theirRevising.subject)})</span></span>`
+    : theirStudying
     ? `<span class="dot fr"></span><span>Abhi padh raha hai: <b>${esc(theirStudying.title)}</b> <span style="color:#94a3c8">(${esc(theirStudying.subject)})</span></span>`
     : `<span class="dot idle fr"></span><span>${sThem.totalAll && sThem.pending === 0 ? 'Uska sab clear hai 🏆' : 'Abhi kuch nahi padh raha…'}</span>`;
 
@@ -944,11 +1021,13 @@ function render(){
   /* ---- feed ---- */
   const feedList = (d.feed || []).slice(0, 6);
   const feedHTML = feedList.length ? feedList.map(f => {
-    const em = f.type === 'done' ? '✅' : f.type === 'add' ? '📌' : f.type === 'nudge' ? '📣' : f.type === 'join' ? '🎉' : f.type === 'restore' ? '♻️' : '↩️';
+    const em = f.type === 'done' ? '✅' : f.type === 'add' ? '📌' : f.type === 'nudge' ? '📣' : f.type === 'join' ? '🎉' : f.type === 'restore' ? '♻️' : f.type === 'revise' ? '🔁' : '↩️';
     return `<div class="fi"><div class="fem">${em}</div><div style="flex:1;min-width:0">${esc(f.text)}</div><div class="ftime">${timeAgo(f.at)}</div></div>`;
   }).join('') : `<div class="empty" style="padding:16px">Abhi koi activity nahi.</div>`;
   $('feed1').innerHTML = feedHTML;
   $('feed2').innerHTML = feedHTML;
+
+  renderChat(d);
 
   markNewItems($('myList'));
   markNewItems($('frList'));
@@ -1005,12 +1084,13 @@ function taskHTML(t, who, mine, isDoneSection){
   const when = isDoneSection && t.doneAt
     ? ` · ${new Date(t.doneAt).toLocaleDateString('en-IN', {day:'numeric', month:'short'})}`
     : '';
-  return `<div class="task ${t.done ? 'done':''}" data-id="${t.id}">
+  return `<div class="task ${t.done ? 'done':''} ${t.revising ? 'revising':''}" data-id="${t.id}">
     <button class="tick ${t.done ? 'on':''} ${mine ? '' : 'rod'}" ${mine ? `data-tick="${t.id}"` : 'disabled'}>${t.done ? '✓' : ''}</button>
     <div class="tbody">
       <div class="ttitle">${esc(t.title)}</div>
       <div class="tmeta"><span class="tag ${who}">${esc(t.subject)}</span><span>${t.done ? 'complete ✅' + when : 'pending'}</span></div>
     </div>
+    ${mine ? `<button class="rev ${t.revising ? 'on' : ''}" data-rev="${t.id}" title="Revision">🔁</button>` : ''}
     ${mine ? `<button class="del" data-del="${t.id}" title="Delete">✕</button>` : ''}
   </div>`;
 }
@@ -1091,6 +1171,8 @@ $('taskInput').addEventListener('keydown', e => { if(e.key === 'Enter') addTask(
 document.addEventListener('click', (e) => {
   const tick = e.target.closest('[data-tick]');
   if(tick){ toggleTask(tick.dataset.tick, tick.getBoundingClientRect()); return; }
+  const rev = e.target.closest('[data-rev]');
+  if(rev){ toggleRevise(rev.dataset.rev); return; }
   const del = e.target.closest('[data-del]');
   if(del){ deleteTask(del.dataset.del); return; }
 });
@@ -1112,12 +1194,16 @@ $('codeChip').addEventListener('click', async () => {
 });
 
 /* tabs */
-const VIEWS = { me:'viewMe', fr:'viewFr', hist:'viewHist' };
+const VIEWS = { me:'viewMe', fr:'viewFr', hist:'viewHist', chat:'viewChat' };
 document.querySelectorAll('.tabs button').forEach(b => {
   b.onclick = () => {
     state.tab = b.dataset.tab;
     document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
     Object.keys(VIEWS).forEach(k => $(VIEWS[k]).classList.toggle('hidden', k !== state.tab));
+    if(state.tab === 'chat' && state.data){
+      const msgs = state.data.messages || [];
+      if(msgs.length) setChatSeen(Math.max(...msgs.map(m => m.at)));
+    }
     const showEl = $(VIEWS[state.tab]);
     showEl.classList.remove('view-anim');
     void showEl.offsetWidth;
@@ -1296,6 +1382,7 @@ function buildEmojiRow(){
 $('openSettings').addEventListener('click', () => {
   const other = state.uid === 'A' ? 'B' : 'A';
   $('setMyName').value = state.data?.users[state.uid].name || '';
+  $('setBio').value = state.data?.users[state.uid].bio || '';
   $('setFrName').value = state.data?.users[other].name || '';
   state.pickedEmoji = state.data?.users[state.uid].emoji || '🦁';
   $('emoRowMe').querySelectorAll('.emo').forEach(x => x.classList.toggle('on', x.dataset.emo === state.pickedEmoji));
@@ -1309,6 +1396,7 @@ $('saveSet').addEventListener('click', async () => {
       code: state.code, userId: state.uid,
       name: $('setMyName').value.trim() || 'Main',
       emoji: state.pickedEmoji || '🦁',
+      bio: $('setBio').value.trim(),
     });
     // friend ka naam update karne ke liye join endpoint ka use (B slot)
     const other = state.uid === 'A' ? 'B' : 'A';
@@ -1492,6 +1580,74 @@ function flashFriendCard(){
   if(!card) return;
   card.classList.add('flash');
   setTimeout(() => card.classList.remove('flash'), 950);
+}
+
+
+/* ============================================================
+   CHAT
+   ============================================================ */
+function chatSeen(){ return Number(localStorage.getItem('pb_chat_seen') || 0); }
+function setChatSeen(v){ localStorage.setItem('pb_chat_seen', String(v)); }
+
+function renderChat(d){
+  const wrap = $('chatWrap');
+  if(!wrap) return;
+  const msgs = d.messages || [];
+  const myId = state.uid;
+
+  if(!msgs.length){
+    wrap.innerHTML = `<div class="chatempty" id="chatEmpty">💬<br/>Abhi koi message nahi.<br/>"Aaj kya padh raha hai?" likh ke bhejo 👇</div>`;
+  } else {
+    const atBottom = wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight < 60;
+    wrap.innerHTML = msgs.map(m => {
+      const mine = m.user === myId;
+      const t = new Date(m.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+      return `<div class="msg ${mine ? 'me' : 'fr'}">${esc(m.text)}<div class="mt">${t}</div></div>`;
+    }).join('');
+    if(atBottom || state.tab === 'chat') wrap.scrollTop = wrap.scrollHeight;
+  }
+
+  // unread badge
+  const seen = chatSeen();
+  const unread = msgs.filter(m => m.user !== myId && m.at > seen).length;
+  const badge = $('chatBadge');
+  if(unread > 0 && state.tab !== 'chat'){ badge.hidden = false; badge.textContent = unread > 9 ? '9+' : unread; }
+  else { badge.hidden = true; }
+
+  if(state.tab === 'chat'){
+    const newest = msgs.length ? Math.max(...msgs.map(m => m.at)) : 0;
+    if(newest > seen) setChatSeen(newest);
+  }
+}
+
+async function sendChat(){
+  const inp = $('chatInput');
+  const text = inp.value.trim();
+  if(!text) return;
+  inp.value = '';
+  try{
+    await api('/api/chat', { code: state.code, userId: state.uid, text });
+    await loadState(false);
+  }catch(e){
+    toast('⚠️ Message nahi gaya: ' + e.message);
+    inp.value = text;
+  }
+}
+
+$('chatSend').addEventListener('click', sendChat);
+$('chatInput').addEventListener('keydown', (e) => { if(e.key === 'Enter') sendChat(); });
+
+/* ---------- revision toggle ---------- */
+async function toggleRevise(id){
+  const t = (state.data?.tasks || []).find(x => x.id === id);
+  if(!t) return;
+  const on = !t.revising;
+  if(navigator.vibrate) navigator.vibrate(on ? [10,30,10] : 8);
+  try{
+    await api('/api/task/revise', { code: state.code, userId: state.uid, taskId: id, revising: on });
+    await loadState(false);
+    if(on) toast('🔁 Revision mode ON — dost ko dikh raha hai', 'me');
+  }catch(e){ toast('⚠️ ' + e.message); }
 }
 
 /* ============================================================
